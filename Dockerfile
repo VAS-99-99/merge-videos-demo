@@ -21,6 +21,7 @@ COPY server.js ./
 
 # Create necessary directories with proper permissions
 RUN mkdir -p downloads outputs temp && \
+    chown -R node:node downloads outputs temp && \
     chmod -R 755 downloads outputs temp
 
 # Expose port (will be overridden by platform env var)
