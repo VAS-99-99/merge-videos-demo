@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  video-merge-server:
+    build: .
+    container_name: video-merge-server
+    ports:
+      - "3000:3000"
+    volumes:
+      # Persist outputs directory
+      - ./outputs:/app/outputs
+      # Optional: mount custom config
+      # - ./config.json:/app/config.json
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    # Resource limits (optional)
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
