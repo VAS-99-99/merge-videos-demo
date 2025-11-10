@@ -2,6 +2,87 @@
 
 A production-ready Node.js + Express server application that merges multiple videos using FFmpeg. Upload video URLs via webhook, get a merged MP4 video in response.
 
+## Quick Deploy (Zero Setup Required)
+
+Deploy to the cloud in 60 seconds with FFmpeg pre-installed. No local setup needed!
+
+### Option 1: Railway.app (Recommended - Easiest)
+
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/template/new)
+
+1. Click "Deploy on Railway" button above (or connect your GitHub repo)
+2. Railway will automatically detect the `railway.json` config
+3. Click "Deploy" - FFmpeg is automatically installed via Docker
+4. Get your public URL (e.g., `https://your-app.railway.app`)
+5. Done! Start merging videos immediately
+
+**Why Railway?**
+- Automatic HTTPS
+- Zero configuration needed
+- 500 hours free monthly
+- Built-in health checks
+- One-click deploy from GitHub
+
+### Option 2: Render.com
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
+
+1. Click "Deploy to Render" button above
+2. Connect your GitHub repository
+3. Render will use `render.yaml` for automatic configuration
+4. Choose "Starter" or "Standard" plan
+5. Click "Create Web Service"
+6. FFmpeg is automatically installed via Docker
+7. Your service URL will be `https://your-app.onrender.com`
+
+**Free Tier:** 750 hours/month free (enough for testing)
+
+### Option 3: Fly.io
+
+1. Install Fly CLI: `curl -L https://fly.io/install.sh | sh`
+2. Login: `fly auth login`
+3. Deploy: `fly launch --config fly.toml`
+4. Confirm and deploy
+5. Get URL: `fly apps open`
+
+**Free Tier:** 3 shared VMs with 256MB RAM each
+
+### Deployment Features
+
+All platforms include:
+- FFmpeg pre-installed in Docker image
+- Automatic health checks (`/health` endpoint)
+- Environment variable support (PORT)
+- HTTPS encryption
+- Auto-scaling capabilities
+- Zero manual setup required
+
+### Test Your Deployment
+
+Once deployed, test your service immediately:
+
+```bash
+# Replace YOUR_DEPLOYMENT_URL with your actual URL
+curl https://YOUR_DEPLOYMENT_URL/health
+
+# Should return:
+# {"status":"healthy","timestamp":"2025-01-10T12:00:00.000Z","uptime":123.45}
+```
+
+Test video merging (replace with your URL):
+
+```bash
+curl -X POST https://YOUR_DEPLOYMENT_URL/merge-videos \
+  -H "Content-Type: application/json" \
+  -d '{
+    "videos": [
+      "https://sample-videos.com/video1.mp4",
+      "https://sample-videos.com/video2.mp4"
+    ]
+  }' \
+  --output merged_video.mp4
+```
+
 ## Features
 
 - **Webhook-based video merging**: Send video URLs, receive merged MP4
@@ -293,6 +374,70 @@ For production deployment:
 5. **CDN delivery**: Store merged videos in S3/CloudFront instead of local filesystem
 6. **Monitoring**: Add logging (Winston) and monitoring (Prometheus)
 7. **Process manager**: Use PM2 for production process management
+
+## Deployment Troubleshooting
+
+### Railway Issues
+
+**Problem:** Build fails with "FFmpeg not found"
+**Solution:** Railway uses the Dockerfile automatically. Ensure `railway.json` is committed to your repo.
+
+**Problem:** Health check fails
+**Solution:** Check logs in Railway dashboard. The `/health` endpoint should respond within 10 seconds.
+
+**Problem:** Port binding error
+**Solution:** Railway automatically sets the `PORT` environment variable. The server reads it from `process.env.PORT`.
+
+### Render Issues
+
+**Problem:** "Application failed to respond"
+**Solution:** Render expects your app to listen on `0.0.0.0` and the port from `process.env.PORT` (default 10000).
+
+**Problem:** Slow first request (cold start)
+**Solution:** Free tier apps sleep after 15 minutes of inactivity. First request wakes it up (takes ~30 seconds).
+
+**Problem:** Build fails
+**Solution:** Ensure `render.yaml` is in the root directory and Dockerfile is valid.
+
+### Fly.io Issues
+
+**Problem:** "Health check failing"
+**Solution:** Verify your app responds on the internal port (8080 by default in fly.toml).
+
+**Problem:** Out of memory errors
+**Solution:** Increase VM memory in fly.toml: `memory = "512mb"` or upgrade plan.
+
+**Problem:** "Cannot find ffmpeg"
+**Solution:** Ensure Docker build completed successfully. Check logs: `fly logs`
+
+### General Docker Issues
+
+**Problem:** Permission denied errors
+**Solution:** The Dockerfile runs as non-root user. Directories are created with proper permissions.
+
+**Problem:** Large image size
+**Solution:** Using `node:18-alpine` keeps image size minimal (~150MB with FFmpeg).
+
+**Problem:** FFmpeg not working
+**Solution:** Verify FFmpeg is installed: Build locally and run `docker run -it <image> ffmpeg -version`
+
+### Testing Locally with Docker
+
+Before deploying, test the Docker image locally:
+
+```bash
+# Build the image
+docker build -t video-merge-server .
+
+# Run container
+docker run -p 3000:3000 video-merge-server
+
+# Test health check
+curl http://localhost:3000/health
+
+# Test FFmpeg is installed
+docker exec -it <container_id> ffmpeg -version
+```
 
 ## License
 

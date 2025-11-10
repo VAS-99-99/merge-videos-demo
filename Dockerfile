@@ -1,8 +1,10 @@
-# Video Merge Server - Dockerfile
+# Video Merge Server - Production Dockerfile
 FROM node:18-alpine
 
-# Install FFmpeg
-RUN apk add --no-cache ffmpeg
+# Install FFmpeg and other required packages
+RUN apk add --no-cache \
+    ffmpeg \
+    && ffmpeg -version
 
 # Create app directory
 WORKDIR /app
@@ -11,21 +13,25 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm install --production
+RUN npm ci --only=production && \
+    npm cache clean --force
 
 # Copy application code
 COPY server.js ./
-COPY example-usage.js ./
 
-# Create necessary directories
-RUN mkdir -p downloads outputs temp
+# Create necessary directories with proper permissions
+RUN mkdir -p downloads outputs temp && \
+    chmod -R 755 downloads outputs temp
 
-# Expose port
+# Expose port (will be overridden by platform env var)
 EXPOSE 3000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
+# Add healthcheck
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+  CMD node -e "const http=require('http');const port=process.env.PORT||3000;http.get(\`http://localhost:\${port}/health\`,(r)=>{process.exit(r.statusCode===200?0:1)});"
+
+# Run as non-root user for security
+USER node
 
 # Start server
 CMD ["node", "server.js"]

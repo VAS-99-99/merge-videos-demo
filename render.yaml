@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: video-merge-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 10000
+    autoDeploy: true
